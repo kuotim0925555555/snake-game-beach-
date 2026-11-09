@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <!-- 設定網頁編碼格式為 UTF-8 -->
+    <meta charset="UTF-8">
+    <!-- 設定響應式視埠，確保在手機與電腦上均有良好的顯示效果 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>卡通海灘貪吃蛇 Beach Snake Game</title>
+    
+    <!-- 引入 Google Fonts 的 Fredoka 圓潤卡通字型 -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- 引入 Tailwind CSS 庫以快速建構 UI 與響應式佈局 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        /* 全域字型設定為圓潤的卡通字型 */
+        body {
+            font-family: 'Fredoka', sans-serif;
+            user-select: none; /* 防止遊戲中選取到文字 */
+            -webkit-user-select: none;
+            overflow-x: hidden; /* 防止橫向捲軸出現 */
+        }
+
+        /* -------------------------------------------------------------------------- */
+        /* 海灘動畫背景設定 (Beach Animated Background CSS)                          */
+        /* -------------------------------------------------------------------------- */
+        .sky-bg {
+            /* 天空漸層背景：從亮藍色過渡到溫暖陽光黃 */
+            background: linear-gradient(180deg, #64B5F6 0%, #E0F7FA 65%, #FFF9C4 100%);
+        }
+
+        /* 白雲漂浮動畫效果 */
+        @keyframes cloudMove {
+            0% { transform: translateX(-150px); }
+            100% { transform: translateX(calc(100vw + 150px)); }
+        }
+        .cloud-1 { animation: cloudMove 28s linear infinite; }
+        .cloud-2 { animation: cloudMove 42s linear infinite 12s; }
+        .cloud-3 { animation: cloudMove 35s linear infinite 5s; }
+
+        /* 海浪拍打起伏動畫 */
+        @keyframes waveFloat {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(0.5deg); }
+        }
+        .wave-layer-1 { animation: waveFloat 4s ease-in-out infinite; }
+        .wave-layer-2 { animation: waveFloat 3s ease-in-out infinite 1s; }
+
+        /* 太陽微光旋轉放大效果 */
+        @keyframes sunGlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+        .sun-animation { animation: sunGlow 4s ease-in-out infinite; }
+
+        /* -------------------------------------------------------------------------- */
+        /* 卡通按鈕與容器 UI 樣式 (Cartoon UI & Animations)                           */
+        /* -------------------------------------------------------------------------- */
+        /* 卡通厚重立體按鈕效果 */
+        .btn-cartoon {
+            transition: all 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0px 6px 0px rgba(0, 0, 0, 0.2);
+        }
+        .btn-cartoon:hover {
+            transform: translateY(-3px) scale(1.03);
+            box-shadow: 0px 9px 0px rgba(0, 0, 0, 0.2);
+        }
+        .btn-cartoon:active {
+            transform: translateY(3px) scale(0.97);
+            box-shadow: 0px 2px 0px rgba(0, 0, 0, 0.2);
+        }
+
+        /* 畫布外框厚重立體質感 */
+        .cartoon-box {
+            border: 5px solid #3e2723;
+            box-shadow: 0 12px 0px rgba(0, 0, 0, 0.15), inset 0 4px 8px rgba(255, 255, 255, 0.4);
+        }
+    </style>
+</head>
+<body class="min-h-screen sky-bg flex flex-col items-center justify-between relative overflow-hidden text-slate-800">
+
+    <!-- -------------------------------------------------------------------------- -->
+    <!-- 動態背景元素 (Clouds, Sun, Ocean Waves, Beach)                             -->
+    <!-- -------------------------------------------------------------------------- -->
+
+    <!-- 太陽 (Sun) -->
+    <div class="absolute top-4 left-6 md:top-8 md:left-12 pointer-events-none z-0">
+        <div class="w-20 h-20 md:w-28 md:h-28 bg-amber-400 rounded-full border-4 border-amber-500 sun-animation shadow-lg flex items-center justify-center">
+            <!-- 太陽可愛表情眼睛與微笑 -->
+            <div class="relative w-full h-full">
+                <div class="absolute top-6 left-5 w-3 h-4 bg-slate-800 rounded-full"></div>
+                <div class="absolute top-6 right-5 w-3 h-4 bg-slate-800 rounded-full"></div>
+                <div class="absolute bottom-5 left-1/2 -translate-x-1/2 w-6 h-3 border-b-4 border-slate-800 rounded-full"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 飄浮白雲 1 (Cloud 1) -->
+    <div class="cloud-1 absolute top-8 left-0 opacity-90 pointer-events-none z-0">
+        <svg width="120" height="60" viewBox="0 0 120 60" fill="#FFFFFF">
+            <path d="M20 50 Q 0 50 10 30 Q 15 10 35 15 Q 50 0 70 15 Q 90 5 100 25 Q 120 30 110 50 Z" />
+        </svg>
+    </div>
+    <!-- 飄浮白雲 2 (Cloud 2) -->
+    <div class="cloud-2 absolute top-20 left-0 opacity-80 pointer-events-none z-0">
+        <svg width="160" height="75" viewBox="0 0 120 60" fill="#FFFFFF">
+            <path d="M20 50 Q 0 50 10 30 Q 15 10 35 15 Q 50 0 70 15 Q 90 5 100 25 Q 120 30 110 50 Z" />
+        </svg>
+    </div>
+    <!-- 飄浮白雲 3 (Cloud 3) -->
+    <div class="cloud-3 absolute top-14 left-0 opacity-70 pointer-events-none z-0">
+        <svg width="90" height="45" viewBox="0 0 120 60" fill="#FFFFFF">
+            <path d="M20 50 Q 0 50 10 30 Q 15 10 35 15 Q 50 0 70 15 Q 90 5 100 25 Q 120 30 110 50 Z" />
+        </svg>
+    </div>
+
+    <!-- 背景海洋與波浪 (Ocean Wave Layers) -->
+    <div class="absolute bottom-0 w-full h-48 md:h-64 pointer-events-none z-0 overflow-hidden">
+        <!-- 後方深藍海浪 (Dark Wave) -->
+        <div class="wave-layer-1 absolute bottom-12 left-0 w-[120%] -ml-[10%] h-32 fill-cyan-400 opacity-80">
+            <svg viewBox="0 0 1200 120" preserveAspectRatio="none" class="w-full h-full">
+                <path d="M0,0 C150,90 350,-40 500,50 C650,140 900,-20 1200,40 L1200,120 L0,120 Z"></path>
+            </svg>
+        </div>
+        <!-- 前方亮藍海浪 (Light Wave) -->
+        <div class="wave-layer-2 absolute bottom-8 left-0 w-[120%] -ml-[5%] h-32 fill-cyan-300">
+            <svg viewBox="0 0 1200 120" preserveAspectRatio="none" class="w-full h-full">
+                <path d="M0,40 C200,100 450,-20 600,40 C800,100 1000,-10 1200,30 L1200,120 L0,120 Z"></path>
+            </svg>
+        </div>
+        <!-- 前方黃色沙灘 (Sand Beach Bottom Layer) -->
+        <div class="absolute bottom-0 w-full h-12 bg-amber-200 border-t-4 border-amber-300"></div>
+    </div>
+
+
+    <!-- -------------------------------------------------------------------------- -->
+    <!-- 主要遊戲區域 (Main Container)                                              -->
+    <!-- -------------------------------------------------------------------------- -->
+    <main class="relative z-10 w-full max-w-lg px-4 py-3 flex flex-col items-center my-auto">
+        
+        <!-- 卡通風格標題列 (Title Banner) -->
+        <header class="text-center mb-3">
+            <h1 class="text-3xl md:text-4xl font-extrabold text-amber-900 drop-shadow-md tracking-wider flex items-center justify-center gap-2">
+                <span>🌴</span> 海灘貪吃蛇 <span>🍹</span>
+            </h1>
+        </header>
+
+        <!-- 計分板與控制列 (Score Board & Header Bar) -->
+        <div class="w-full bg-amber-100 border-4 border-amber-800 rounded-2xl p-3 mb-3 flex items-center justify-between shadow-lg">
+            <!-- 當前得分 (Current Score) -->
+            <div class="flex items-center gap-2">
+                <span class="text-2xl">🍉</span>
+                <div class="flex flex-col">
+                    <span class="text-xs font-bold text-amber-800 uppercase tracking-wider">得分 Score</span>
+                    <span id="currentScore" class="text-2xl font-black text-amber-950 leading-none">0</span>
+                </div>
+            </div>
+
+            <!-- 最高得分紀錄 (High Score) -->
+            <div class="flex items-center gap-2">
+                <span class="text-2xl">🏆</span>
+                <div class="flex flex-col">
+                    <span class="text-xs font-bold text-amber-800 uppercase tracking-wider">最高分 Best</span>
+                    <span id="highScore" class="text-2xl font-black text-amber-950 leading-none">0</span>
+                </div>
+            </div>
+
+            <!-- 音效開關 / 暫停按鈕 (Pause Button) -->
+            <button id="pauseBtn" class="btn-cartoon bg-amber-400 hover:bg-amber-300 text-amber-950 font-bold px-3 py-1.5 rounded-xl border-2 border-amber-800 text-sm">
+                暫停
+            </button>
+        </div>
+
+        <!-- 貪吃蛇遊戲畫布 (Game Canvas Container) -->
+        <div class="relative w-full aspect-square max-w-[400px] bg-emerald-100 rounded-3xl cartoon-box overflow-hidden">
+            <!-- HTML5 畫布元件 -->
+            <canvas id="gameCanvas" class="w-full h-full block"></canvas>
+
+            <!-- 遊戲開始 / 準備遮罩 Overlay (Start Overlay) -->
+            <div id="startOverlay" class="absolute inset-0 bg-sky-900/40 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20">
+                <div class="text-5xl mb-3 animate-bounce">🐍</div>
+                <h2 class="text-2xl md:text-3xl font-black text-white drop-shadow-md mb-2">準備好去海灘玩了嗎？</h2>
+                <p class="text-amber-100 text-sm font-semibold mb-6">使用鍵盤方向鍵、WASD 或螢幕按鈕控制小蛇</p>
+                <button id="startBtn" class="btn-cartoon bg-emerald-400 hover:bg-emerald-300 border-4 border-emerald-800 text-emerald-950 font-black text-xl px-8 py-3 rounded-2xl">
+                    開始遊戲 START!
+                </button>
+            </div>
+
+            <!-- 遊戲結束彈出視窗 (Game Over Modal) -->
+            <div id="gameOverModal" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-30">
+                <div class="bg-amber-100 border-4 border-amber-900 rounded-3xl p-6 shadow-2xl max-w-xs w-full animate-pop">
+                    <div class="text-5xl mb-2">😵</div>
+                    <h3 class="text-2xl font-black text-rose-600 mb-1"> GAME OVER!</h3>
+                    <p class="text-amber-900 text-sm font-bold mb-4">撞到了！休息一下再來一局吧！</p>
+                    
+                    <div class="bg-amber-200/80 rounded-xl p-3 mb-5 border-2 border-amber-400">
+                        <div class="text-xs font-bold text-amber-800">最終得分 Final Score</div>
+                        <div id="finalScore" class="text-3xl font-black text-amber-950">0</div>
+                    </div>
+
+                    <button id="restartBtn" class="btn-cartoon w-full bg-amber-400 hover:bg-amber-300 border-3 border-amber-900 text-amber-950 font-black text-lg py-2.5 rounded-xl">
+                        再玩一次 Play Again
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- -------------------------------------------------------------------------- -->
+        <!-- 行動裝置虛擬方向鍵控制按鈕 (Mobile Controller UI)                         -->
+        <!-- -------------------------------------------------------------------------- -->
+        <div class="w-full max-w-[280px] mt-4 grid grid-cols-3 gap-2">
+            <div></div>
+            <!-- 上按鈕 (Up) -->
+            <button id="btnUp" class="btn-cartoon bg-cyan-400 active:bg-cyan-500 border-3 border-cyan-800 text-cyan-950 font-black py-3 rounded-2xl text-xl flex items-center justify-center shadow">
+                ▲
+            </button>
+            <div></div>
+
+            <!-- 左按鈕 (Left) -->
+            <button id="btnLeft" class="btn-cartoon bg-cyan-400 active:bg-cyan-500 border-3 border-cyan-800 text-cyan-950 font-black py-3 rounded-2xl text-xl flex items-center justify-center shadow">
+                ◀
+            </button>
+            <!-- 下按鈕 (Down) -->
+            <button id="btnDown" class="btn-cartoon bg-cyan-400 active:bg-cyan-500 border-3 border-cyan-800 text-cyan-950 font-black py-3 rounded-2xl text-xl flex items-center justify-center shadow">
+                ▼
+            </button>
+            <!-- 右按鈕 (Right) -->
+            <button id="btnRight" class="btn-cartoon bg-cyan-400 active:bg-cyan-500 border-3 border-cyan-800 text-cyan-950 font-black py-3 rounded-2xl text-xl flex items-center justify-center shadow">
+                ▶
+            </button>
+        </div>
+
+    </main>
+
+    <!-- 頁尾宣告 (Footer) -->
+    <footer class="relative z-10 text-xs font-bold text-amber-900/70 pb-2">
+        Cartoon Beach Snake Game &copy; 2026
+    </footer>
+
+    <!-- -------------------------------------------------------------------------- -->
+    <!-- 遊戲核心邏輯 JavaScript 程式碼 (JavaScript Game Engine Logic)             -->
+    <!-- -------------------------------------------------------------------------- -->
+    <script>
+        // --------------------------------------------------------------------------
+        // 1. 初始化與全域變數宣告 (Initialization & Variables)
+        // --------------------------------------------------------------------------
+        
+        // 取得 HTML5 Canvas 畫布與繪圖上下文 (2D Context)
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // UI 介面元素參照
+        const currentScoreEl = document.getElementById('currentScore');
+        const highScoreEl = document.getElementById('highScore');
+        const finalScoreEl = document.getElementById('finalScore');
+        const startOverlay = document.getElementById('startOverlay');
+        const gameOverModal = document.getElementById('gameOverModal');
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+
+        // 控制按鈕參照
+        const btnUp = document.getElementById('btnUp');
+        const btnDown = document.getElementById('btnDown');
+        const btnLeft = document.getElementById('btnLeft');
+        const btnRight = document.getElementById('btnRight');
+
+        // 畫布網格設定 (Grid Config)
+        const gridTileCount = 20; // 畫布長寬均切割為 20x20 的方格
+        let tileSize = 20;       // 每個方格的像素尺寸 (動態計算)
+
+        // 遊戲狀態變數
+        let snake = [];          // 蛇身體座標陣列 [{x, y}, ...]
+        let direction = { x: 1, y: 0 };  // 當前移動方向 (預設向右)
+        let nextDirection = { x: 1, y: 0 }; // 下一次更新時的方向 (防止同幀重複按鍵自殺)
+        let food = { x: 0, y: 0, type: '🍉' }; // 食物物物件 (包含座標與圖示)
+        let score = 0;           // 當前分數
+        let highScore = localStorage.getItem('beach_snake_highscore') || 0; // 從 LocalStorage 讀取最高分
+        let gameInterval = null; // 遊戲迴圈定時器 Timer
+        let isRunning = false;   // 遊戲是否進行中
+        let isPaused = false;    // 遊戲是否暫停
+        const gameSpeed = 130;   // 遊戲更新間隔毫秒數 (數字越小速度越快)
+
+        // 海灘主題美食清單與 Emoji 圖示
+        const beachFoods = ['🍉', '🥥', '🍦', '🍹', '🍍', '🍧'];
+
+        // 更新畫面上的最高分數顯示
+        highScoreEl.innerText = highScore;
+
+        // --------------------------------------------------------------------------
+        // 2. 畫布響應式尺寸調整 (Responsive Canvas Sizing)
+        // --------------------------------------------------------------------------
+        function resizeCanvas() {
+            // 取得畫布父容器寬度，設定為正方形
+            const containerWidth = canvas.parentElement.clientWidth;
+            canvas.width = containerWidth;
+            canvas.height = containerWidth;
+            // 動態計算每個網格方塊的大小
+            tileSize = canvas.width / gridTileCount;
+            // 重新繪製畫面
+            drawGame();
+        }
+
+        // 監聽視窗縮放事件，自動調整畫布大小
+        window.addEventListener('resize', resizeCanvas);
+
+        // --------------------------------------------------------------------------
+        // 3. 遊戲核心邏輯 (Game Logic & Loop)
+        // --------------------------------------------------------------------------
+
+        // 開始新遊戲
+        function startGame() {
+            // 初始化蛇的位置 (中央開始，初始長度 3 節)
+            snake = [
+                { x: 10, y: 10 },
+                { x: 9, y: 10 },
+                { x: 8, y: 10 }
+            ];
+            // 初始化方向 (向右)
+            direction = { x: 1, y: 0 };
+            nextDirection = { x: 1, y: 0 };
+            score = 0;
+            currentScoreEl.innerText = score;
+            
+            // 隨機生成第一個食物
+            spawnFood();
+
+            // 隱藏選單 Overlay 與 GameOver 視窗
+            startOverlay.classList.add('hidden');
+            gameOverModal.classList.add('hidden');
+
+            // 啟動遊戲迴圈 (Game Loop)
+            isRunning = true;
+            isPaused = false;
+            pauseBtn.innerText = '暫停';
+
+            if (gameInterval) clearInterval(gameInterval);
+            gameInterval = setInterval(gameUpdate, gameSpeed);
+
+            // 調整畫布尺寸確保繪圖精確
+            resizeCanvas();
+        }
+
+        // 遊戲每幀更新邏輯 (Game Step Update)
+        function gameUpdate() {
+            if (isPaused) return;
+
+            // 套用新的移動方向
+            direction = { ...nextDirection };
+
+            // 計算蛇頭的新位置
+            const head = { 
+                x: snake[0].x + direction.x, 
+                y: snake[0].y + direction.y 
+            };
+
+            // 碰撞檢測 1：撞牆 (Boundary Collision)
+            if (head.x < 0 || head.x >= gridTileCount || head.y < 0 || head.y >= gridTileCount) {
+                triggerGameOver();
+                return;
+            }
+
+            // 碰撞檢測 2：撞到自己身體 (Self Collision)
+            for (let segment of snake) {
+                if (head.x === segment.x && head.y === segment.y) {
+                    triggerGameOver();
+                    return;
+                }
+            }
+
+            // 將新蛇頭放入身體陣列最前端
+            snake.unshift(head);
+
+            // 檢測是否吃到食物 (Food Collision)
+            if (head.x === food.x && head.y === food.y) {
+                // 加分
+                score += 10;
+                currentScoreEl.innerText = score;
+                // 更新最高分紀錄
+                if (score > highScore) {
+                    highScore = score;
+                    highScoreEl.innerText = highScore;
+                    localStorage.setItem('beach_snake_highscore', highScore);
+                }
+                // 重新生成食物 (蛇身長大，不移除尾巴)
+                spawnFood();
+            } else {
+                // 沒吃到食物時，移除蛇尾 (保持長度)
+                snake.pop();
+            }
+
+            // 執行繪製畫面
+            drawGame();
+        }
+
+        // 隨機產生食物 (Spawn Food)
+        function spawnFood() {
+            let validPosition = false;
+            while (!validPosition) {
+                // 隨機產生 X, Y 座標
+                const rx = Math.floor(Math.random() * gridTileCount);
+                const ry = Math.floor(Math.random() * gridTileCount);
+
+                // 檢查是否與蛇身重疊
+                const isOverlap = snake.some(segment => segment.x === rx && segment.y === ry);
+                if (!isOverlap) {
+                    food.x = rx;
+                    food.y = ry;
+                    // 隨機挑選海灘食物圖示
+                    food.type = beachFoods[Math.floor(Math.random() * beachFoods.length)];
+                    validPosition = true;
+                }
+            }
+        }
+
+        // 遊戲結束處理 (Game Over)
+        function triggerGameOver() {
+            isRunning = false;
+            clearInterval(gameInterval);
+            finalScoreEl.innerText = score;
+            gameOverModal.classList.remove('hidden');
+        }
+
+        // 暫停 / 繼續遊戲切換 (Toggle Pause)
+        function togglePause() {
+            if (!isRunning) return;
+            isPaused = !isPaused;
+            pauseBtn.innerText = isPaused ? '繼續' : '暫停';
+        }
+
+        // --------------------------------------------------------------------------
+        // 4. 畫面繪製 logic (Canvas Render Logic)
+        // --------------------------------------------------------------------------
+        function drawGame() {
+            // 清空畫布背景 (淡綠色草地/沙灘風格)
+            ctx.fillStyle = '#E8F5E9';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 繪製微弱的格子底紋 (Checkerboard Pattern)
+            for (let r = 0; r < gridTileCount; r++) {
+                for (let c = 0; c < gridTileCount; c++) {
+                    if ((r + c) % 2 === 1) {
+                        ctx.fillStyle = 'rgba(200, 230, 201, 0.35)';
+                        ctx.fillRect(c * tileSize, r * tileSize, tileSize, tileSize);
+                    }
+                }
+            }
+
+            // A. 繪製食物 (Draw Food Emoji)
+            ctx.font = `${tileSize * 0.8}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(
+                food.type, 
+                food.x * tileSize + tileSize / 2, 
+                food.y * tileSize + tileSize / 2 + 2
+            );
+
+            // B. 繪製貪吃蛇 (Draw Snake)
+            snake.forEach((segment, index) => {
+                const x = segment.x * tileSize;
+                const y = segment.y * tileSize;
+                const radius = tileSize * 0.35; // 圓角弧度
+
+                if (index === 0) {
+                    // --- 繪製蛇頭 (Head) ---
+                    ctx.fillStyle = '#2E7D32'; // 深綠色蛇頭
+                    ctx.beginPath();
+                    ctx.roundRect(x + 1, y + 1, tileSize - 2, tileSize - 2, radius + 2);
+                    ctx.fill();
+
+                    // 繪製可愛的大眼睛 (Eyes)
+                    ctx.fillStyle = '#FFFFFF';
+                    // 根據移動方向微調眼睛位置
+                    let eyeX1 = x + tileSize * 0.3;
+                    let eyeY1 = y + tileSize * 0.3;
+                    let eyeX2 = x + tileSize * 0.7;
+                    let eyeY2 = y + tileSize * 0.3;
+
+                    if (direction.x === 1) { // 向右
+                        eyeX1 = x + tileSize * 0.6; eyeY1 = y + tileSize * 0.3;
+                        eyeX2 = x + tileSize * 0.6; eyeY2 = y + tileSize * 0.7;
+                    } else if (direction.x === -1) { // 向左
+                        eyeX1 = x + tileSize * 0.4; eyeY1 = y + tileSize * 0.3;
+                        eyeX2 = x + tileSize * 0.4; eyeY2 = y + tileSize * 0.7;
+                    } else if (direction.y === 1) { // 向下
+                        eyeX1 = x + tileSize * 0.3; eyeY1 = y + tileSize * 0.6;
+                        eyeX2 = x + tileSize * 0.7; eyeY2 = y + tileSize * 0.6;
+                    }
+
+                    // 眼白
+                    ctx.beginPath();
+                    ctx.arc(eyeX1, eyeY1, tileSize * 0.15, 0, Math.PI * 2);
+                    ctx.arc(eyeX2, eyeY2, tileSize * 0.15, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // 眼珠 (黑色)
+                    ctx.fillStyle = '#000000';
+                    ctx.beginPath();
+                    ctx.arc(eyeX1, eyeY1, tileSize * 0.07, 0, Math.PI * 2);
+                    ctx.arc(eyeX2, eyeY2, tileSize * 0.07, 0, Math.PI * 2);
+                    ctx.fill();
+
+                } else {
+                    // --- 繪製蛇身體 (Body) ---
+                    // 身體交替配色 (亮綠色漸層)
+                    ctx.fillStyle = (index % 2 === 0) ? '#4CAF50' : '#66BB6A';
+                    ctx.beginPath();
+                    ctx.roundRect(x + 2, y + 2, tileSize - 4, tileSize - 4, radius);
+                    ctx.fill();
+                }
+            });
+        }
+
+        // --------------------------------------------------------------------------
+        // 5. 控制與事件監聽 (Input & Event Controls)
+        // --------------------------------------------------------------------------
+
+        // 方向控制函式 (防止 180 度直接迴轉自殺)
+        function changeDirection(newX, newY) {
+            if (!isRunning || isPaused) return;
+            // 不能向當前反方向移動
+            if (newX !== -direction.x || newY !== -direction.y) {
+                nextDirection = { x: newX, y: newY };
+            }
+        }
+
+        // 鍵盤按鍵事件監聽 (Keyboard Events: Arrow Keys & WASD)
+        window.addEventListener('keydown', (e) => {
+            switch (e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    changeDirection(0, -1);
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    changeDirection(0, 1);
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    changeDirection(-1, 0);
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    changeDirection(1, 0);
+                    break;
+                case ' ':
+                    // 空白鍵暫停/繼續
+                    togglePause();
+                    break;
+            }
+        });
+
+        // 觸控 / 虛擬按鈕點擊事件 (Mobile Virtual Controls)
+        btnUp.addEventListener('click', () => changeDirection(0, -1));
+        btnDown.addEventListener('click', () => changeDirection(0, 1));
+        btnLeft.addEventListener('click', () => changeDirection(-1, 0));
+        btnRight.addEventListener('click', () => changeDirection(1, 0));
+
+        // 開始與重新開始按鈕綁定
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', startGame);
+        pauseBtn.addEventListener('click', togglePause);
+
+        // 網頁載入完成後初始化畫布顯示
+        window.onload = () => {
+            resizeCanvas();
+        };
+    </script>
+</body>
+</html>
